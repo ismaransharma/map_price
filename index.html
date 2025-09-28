@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Select Delivery Location</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <style>
+      body {
+        font-family: Arial;
+        margin: 0;
+        padding: 10px;
+      }
+      #map {
+        height: 500px;
+        width: 100%;
+      }
+      #status {
+        font-size: 1.2em;
+        margin-bottom: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>📍 Select Your Delivery Location</h2>
+    <p id="status">Detecting your location...</p>
+    <div id="map"></div>
+
+    <script>
+      const cafeLocation = [27.69008, 83.47184]; // Your cafe
+      const cityBounds = [
+        [27.638, 83.412], // Southwest
+        [27.734, 83.507], // Northeast
+      ];
+
+      const map = L.map("map", {
+        maxBounds: cityBounds,
+        maxBoundsViscosity: 1.0,
+      }).setView(cafeLocation, 13);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap contributors",
+      }).addTo(map);
+
+      let userMarker = null;
+
+      function confirmLocation(latlng) {
+        if (userMarker) map.removeLayer(userMarker);
+
+        userMarker = L.marker(latlng)
+          .addTo(map)
+          .bindPopup("Your Location")
+          .openPopup();
+
+        const dist =
+          map.distance(cafeLocation, [latlng.lat, latlng.lng]) / 1000;
+        if (dist > 200) {
+          alert("Sorry, you are outside our 10 km delivery area.");
+          map.removeLayer(userMarker);
+          userMarker = null;
+        } else {
+          alert(`Location confirmed.\nDistance: ${dist.toFixed(2)} km`);
+          console.log("User Location:", latlng);
+        }
+      }
+
+      // Try automatic location
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const latlng = {
+              lat: position.coords.latitude,
+              lng: position.coords.longitude,
+            };
+            map.setView(latlng, 15);
+            document.getElementById("status").textContent =
+              "Location detected. Confirming...";
+            confirmLocation(latlng);
+          },
+          () => {
+            document.getElementById("status").textContent =
+              "Tap on the map to select your location.";
+          }
+        );
+      } else {
+        document.getElementById("status").textContent =
+          "Tap on the map to select your location.";
+      }
+
+      map.on("click", (e) => {
+        confirmLocation(e.latlng);
+        document.getElementById("status").textContent =
+          "Location selected. You can proceed.";
+      });
+    </script>
+  </body>
+</html>
